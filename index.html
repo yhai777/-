@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地摊快捷计算器</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 100%; margin: 0; padding: 10px; background: #f5f5f5; }
+        #display { font-size: 2em; padding: 15px; text-align: right; background: white; margin-bottom: 10px; border-radius: 5px; }
+        .btn-row { display: flex; margin-bottom: 5px; }
+        .btn { flex: 1; font-size: 1.2em; padding: 15px 5px; margin: 0 3px; border: none; border-radius: 5px; background: #4CAF50; color: white; }
+        .btn.orange { background: #FF9800; }
+        .btn.red { background: #F44336; }
+        .btn.blue { background: #2196F3; }
+        .btn.gray { background: #9E9E9E; }
+        #history { margin-top: 20px; padding: 10px; background: white; border-radius: 5px; }
+        .record { padding: 8px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+        .record:hover { background-color: #f9f9f9; }
+        .delete-btn { color: #F44336; background: none; border: none; padding: 0 5px; }
+        #summary { font-weight: bold; padding: 10px; background: #e1f5fe; border-radius: 5px; margin-top: 10px; }
+        /* 新增的七商品布局样式 */
+        .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 5px; }
+        .product-grid .btn { margin: 0; }
+        .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    </style>
+</head>
+<body>
+    <div id="display">0元</div>
+    
+    <!-- 七商品网格布局 -->
+    <div class="product-grid">
+        <button class="btn" onclick="addItem(8)">商品A<br>8元</button>
+        <button class="btn" onclick="addItem(10)">商品B<br>10元</button>
+        <button class="btn" onclick="addItem(12)">商品C<br>12元</button>
+        <button class="btn" onclick="addItem(15)">商品D<br>15元</button>
+        <button class="btn" onclick="addItem(16)">商品E<br>16元</button>
+        <button class="btn" onclick="addItem(20)">商品F<br>20元</button>
+        <button class="btn" onclick="addItem(25)">商品G<br>25元</button>
+    </div>
+    
+    <!-- 功能按钮三列布局 -->
+    <div class="three-col">
+        <button class="btn orange" onclick="addCustom()">自定义金额</button>
+        <button class="btn gray" onclick="clearLast()">删除最后</button>
+        <button class="btn blue" onclick="finishSale()">完成交易</button>
+    </div>
+    
+    <div style="margin-top:5px">
+        <button class="btn red" style="width:100%" onclick="resetAll()">全部清零</button>
+    </div>
+    
+    <div id="history">
+        <h3>今日交易记录</h3>
+        <div id="summary">今日共 0 笔交易，总计 0 元</div>
+        <div id="historyList"></div>
+    </div>
+    
+    <script>
+        let currentTotal = 0;
+        let items = [];
+        let transactions = [];
+        
+        // 获取当天日期字符串（用于区分不同天的交易）
+        function getTodayString() {
+            const today = new Date();
+            return today.toLocaleDateString();
+        }
+        
+        function updateDisplay() {
+            document.getElementById("display").textContent = currentTotal + "元";
+        }
+        
+        function addItem(price) {
+            currentTotal += price;
+            items.push(price);
+            updateDisplay();
+        }
+        
+        function addCustom() {
+            const customPrice = parseFloat(prompt("请输入自定义金额:"));
+            if (!isNaN(customPrice) && customPrice > 0) {
+                addItem(customPrice);
+            }
+        }
+        
+        function clearLast() {
+            if (items.length > 0) {
+                currentTotal -= items.pop();
+                updateDisplay();
+            }
+        }
+        
+        function resetAll() {
+            currentTotal = 0;
+            items = [];
+            updateDisplay();
+        }
+        
+        function finishSale() {
+            if (items.length === 0) return;
+            
+            // 创建交易记录
+            const now = new Date();
+            const transaction = {
+                time: now,
+                items: [...items],
+                total: currentTotal
+            };
+            
+            // 添加到交易记录数组
+            transactions.push(transaction);
+            
+            // 更新交易记录显示
+            updateHistoryDisplay();
+            
+            // 重置当前交易
+            resetAll();
+        }
+        
+        function deleteTransaction(index) {
+            if (confirm("确定要删除这条交易记录吗？")) {
+                transactions.splice(index, 1);
+                updateHistoryDisplay();
+            }
+        }
+        
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById("historyList");
+            const summaryDiv = document.getElementById("summary");
+            
+            // 计算汇总数据
+            const totalTransactions = transactions.length;
+            const totalAmount = transactions.reduce((sum, t) => sum + t.total, 0);
+            
+            // 更新汇总显示
+            summaryDiv.textContent = `今日共 ${totalTransactions} 笔交易，总计 ${totalAmount} 元`;
+            
+            // 清空现有记录
+            historyList.innerHTML = "";
+            
+            // 按时间倒序显示交易记录
+            transactions.slice().reverse().forEach((transaction, index) => {
+                const actualIndex = transactions.length - 1 - index; // 计算原始索引
+                const record = document.createElement("div");
+                record.className = "record";
+                
+                const timeStr = transaction.time.toLocaleTimeString();
+                const dateStr = transaction.time.toLocaleDateString();
+                const itemsStr = transaction.items.map(p => p + "元").join(" + ");
+                
+                record.innerHTML = `
+                    <div>
+                        <span style="color:#666;font-size:0.9em">${dateStr}</span><br>
+                        ${timeStr} - ${itemsStr} = ${transaction.total}元
+                    </div>
+                    <button class="delete-btn" onclick="deleteTransaction(${actualIndex})">×</button>
+                `;
+                
+                historyList.appendChild(record);
+            });
+        }
+        
+        // 初始化显示
+        updateDisplay();
+        updateHistoryDisplay();
+    </script>
+</body>
+</html>
